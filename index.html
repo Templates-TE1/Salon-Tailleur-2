@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mode Élégance - Atelier de Couture Dakar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        /* Edit styles - compact version */
+        .edit-mode-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 25px rgba(0,0,0,0.3);
+            z-index: 10000;
+            transition: right 0.3s;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+        .edit-mode-panel.active { right: 0; }
+        .edit-toggle-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #e91e63 0%, #9c27b0 100%);
+            color: white;
+            border: none;
+            padding: 1rem 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            z-index: 9999;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(233, 30, 99, 0.4);
+        }
+        .edit-section { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid #eee; }
+        .edit-section h3 { color: #e91e63; margin-bottom: 1rem; font-size: 1.2rem; }
+        .edit-field { margin-bottom: 1rem; }
+        .edit-field label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #555; font-size: 0.9rem; }
+        .edit-field input, .edit-field textarea {
+            width: 100%;
+            padding: 0.7rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+        }
+        .edit-field input:focus, .edit-field textarea:focus { outline: none; border-color: #e91e63; }
+        .edit-field textarea { min-height: 60px; resize: vertical; }
+        .save-btn { background: #10b981; color: white; border: none; padding: 1rem 2rem; border-radius: 50px; cursor: pointer; width: 100%; font-weight: bold; font-size: 1.1rem; margin-top: 1rem; }
+        .export-btn { background: #e91e63; color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 50px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 0.5rem; }
+        .close-panel { position: absolute; top: 1rem; right: 1rem; background: #ef4444; color: white; border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; }
+        .password-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; display: none; align-items: center; justify-content: center; }
+        .password-overlay.active { display: flex; }
+        .password-box { background: white; padding: 3rem; border-radius: 15px; text-align: center; max-width: 400px; }
+        .password-box h2 { margin-bottom: 1.5rem; color: #e91e63; }
+        .password-box input { width: 100%; padding: 1rem; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; margin-bottom: 1rem; }
+        .password-box button { background: #e91e63; color: white; border: none; padding: 1rem 2rem; border-radius: 50px; cursor: pointer; font-weight: bold; width: 100%; }
+        .error-message { color: #ef4444; margin-top: 0.5rem; font-size: 0.9rem; }
+
+        /* Booking Modal */
+        .booking-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10002; display: none; align-items: center; justify-content: center; padding: 1rem; }
+        .booking-modal.active { display: flex; }
+        .booking-box { background: white; padding: 2.5rem; border-radius: 20px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; }
+        .booking-box h2 { color: #e91e63; margin-bottom: 1.5rem; text-align: center; }
+        .form-group { margin-bottom: 1.2rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #333; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #e91e63; }
+        .booking-buttons { display: flex; gap: 1rem; margin-top: 1.5rem; }
+        .booking-buttons button { flex: 1; padding: 1rem; border: none; border-radius: 50px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: transform 0.3s; }
+        .booking-buttons button:hover { transform: translateY(-2px); }
+        .btn-whatsapp { background: #25D366; color: white; }
+        .btn-email { background: #e91e63; color: white; }
+        .btn-cancel { background: #95a5a6; color: white; }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #e91e63 0%, #9c27b0 50%, #673ab7 100%);
+            color: white;
+            padding: 1.2rem 0;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2.5rem;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            transition: opacity 0.3s;
+            font-weight: 500;
+            font-size: 1.1rem;
+        }
+
+        .nav-links a:hover {
+            opacity: 0.8;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Hero Section */
+        .hero {
+            margin-top: 80px;
+            background: linear-gradient(135deg, rgba(233, 30, 99, 0.9), rgba(156, 39, 176, 0.9)), 
+                        url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><rect fill="%23e91e63" width="1200" height="600"/></svg>');
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 10rem 2rem;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            animation: fadeInUp 1s;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            letter-spacing: 2px;
+        }
+
+        .hero p {
+            font-size: 1.6rem;
+            margin-bottom: 2.5rem;
+            animation: fadeInUp 1s 0.2s backwards;
+            font-weight: 300;
+        }
+
+        .btn {
+            padding: 1.3rem 3rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.3s, box-shadow 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #e91e63;
+        }
+
+        .btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* Services Section */
+        .services {
+            padding: 6rem 2rem;
+            background: linear-gradient(180deg, #fce4ec 0%, #fff 100%);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #e91e63;
+            font-weight: bold;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            font-size: 1.3rem;
+            margin-bottom: 4rem;
+            color: #666;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 3rem;
+        }
+
+        .service-card {
+            background: white;
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(233, 30, 99, 0.15);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .service-card:hover {
+            transform: translateY(-15px);
+            box-shadow: 0 15px 50px rgba(233, 30, 99, 0.25);
+        }
+
+        .service-image {
+            width: 100%;
+            height: 250px;
+            background: linear-gradient(135deg, #f8bbd0 0%, #e1bee7 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            cursor: pointer;
+            position: relative;
+            border-bottom: 4px solid #e91e63;
+        }
+
+        .service-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .service-image:hover {
+            background: linear-gradient(135deg, #e91e63 0%, #9c27b0 100%);
+        }
+
+        .upload-text {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.85);
+            color: white;
+            padding: 0.7rem 1.5rem;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-weight: 600;
+        }
+
+        .service-image:hover .upload-text {
+            opacity: 1;
+        }
+
+        .service-content {
+            padding: 2rem;
+        }
+
+        .service-card h3 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: #2d3436;
+        }
+
+        .service-card p {
+            color: #636e72;
+            margin-bottom: 1.5rem;
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        .service-price {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #e91e63;
+            background: #fce4ec;
+            padding: 0.5rem 1.5rem;
+            border-radius: 30px;
+            display: inline-block;
+        }
+
+        .image-input {
+            display: none;
+        }
+
+        /* Gallery Section */
+        .gallery {
+            padding: 6rem 2rem;
+            background: white;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .gallery-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            height: 320px;
+            background: linear-gradient(135deg, #e91e63 0%, #9c27b0 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+            border: 4px dashed rgba(255,255,255,0.3);
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.05);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 20px;
+        }
+
+        /* Contact Section */
+        .contact {
+            padding: 6rem 2rem;
+            background: linear-gradient(135deg, #e91e63 0%, #9c27b0 100%);
+            color: white;
+        }
+
+        .contact-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .contact-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2.5rem;
+            margin: 4rem 0;
+        }
+
+        .contact-item {
+            background: rgba(255,255,255,0.15);
+            padding: 2.5rem;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .contact-item h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.6rem;
+        }
+
+        footer {
+            background: #1a1a2e;
+            color: white;
+            text-align: center;
+            padding: 2.5rem;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .edit-mode-panel { width: 100%; right: -100%; }
+            .nav-links { display: none; position: absolute; top: 100%; left: 0; right: 0; background: #e91e63; flex-direction: column; padding: 1rem; gap: 1rem; }
+            .nav-links.active { display: flex; }
+            .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.5rem; }
+            .section-title { font-size: 2.2rem; }
+            .booking-buttons { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Password Overlay -->
+    <div class="password-overlay" id="passwordOverlay">
+        <div class="password-box">
+            <h2>🔒 Mode Édition</h2>
+            <p style="margin-bottom: 1rem; color: #666;">Entrez le mot de passe</p>
+            <input type="password" id="passwordInput" placeholder="Mot de passe">
+            <p class="error-message" id="errorMessage" style="display: none;">Mot de passe incorrect</p>
+            <button onclick="checkPassword()">Déverrouiller</button>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div class="booking-modal" id="bookingModal">
+        <div class="booking-box">
+            <h2>✂️ Commander une Tenue</h2>
+            <form id="bookingForm">
+                <div class="form-group">
+                    <label>Nom complet *</label>
+                    <input type="text" id="clientName" required placeholder="Votre nom">
+                </div>
+                <div class="form-group">
+                    <label>Téléphone *</label>
+                    <input type="tel" id="clientPhone" required placeholder="+221 77 123 45 67">
+                </div>
+                <div class="form-group">
+                    <label>Type de tenue *</label>
+                    <select id="serviceType" required>
+                        <option value="">Sélectionnez</option>
+                        <option value="Boubou Homme">Boubou Homme</option>
+                        <option value="Boubou Femme">Boubou Femme</option>
+                        <option value="Costume Sur-Mesure">Costume Sur-Mesure</option>
+                        <option value="Robe Soirée">Robe de Soirée</option>
+                        <option value="Tenue Traditionnelle">Tenue Traditionnelle</option>
+                        <option value="Autre">Autre (préciser)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date souhaitée de livraison *</label>
+                    <input type="date" id="appointmentDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Description de la tenue souhaitée *</label>
+                    <textarea id="clientMessage" rows="3" required placeholder="Décrivez le style, les couleurs, le tissu..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Budget approximatif</label>
+                    <input type="text" id="budget" placeholder="Ex: 50 000 FCFA">
+                </div>
+                <div class="booking-buttons">
+                    <button type="button" class="btn-whatsapp" onclick="sendBookingWhatsApp()">
+                        💬 Commander WhatsApp
+                    </button>
+                    <button type="button" class="btn-email" onclick="sendBookingEmail()">
+                        📧 Commander Email
+                    </button>
+                </div>
+                <div class="booking-buttons">
+                    <button type="button" class="btn-cancel" onclick="closeBookingModal()">
+                        ❌ Annuler
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Panel -->
+    <div class="edit-mode-panel" id="editPanel">
+        <button class="close-panel" onclick="closeEditMode()">×</button>
+        <h2 style="color: #e91e63; margin-bottom: 2rem;">✏️ Mode Édition</h2>
+
+        <div class="edit-section">
+            <h3>✂️ Informations Atelier</h3>
+            <div class="edit-field">
+                <label>Nom de l'Atelier</label>
+                <input type="text" id="edit-business-name" value="Mode Élégance">
+            </div>
+            <div class="edit-field">
+                <label>Slogan</label>
+                <input type="text" id="edit-hero-title" value="Créations Uniques, Style Africain">
+            </div>
+            <div class="edit-field">
+                <label>Description</label>
+                <input type="text" id="edit-hero-subtitle" value="Couture sur-mesure de qualité supérieure à Dakar">
+            </div>
+        </div>
+
+        <div class="edit-section">
+            <h3>👔 Services (3)</h3>
+            <div class="edit-field">
+                <label>Service 1 - Nom</label>
+                <input type="text" id="edit-service1-name" value="Boubous Sur-Mesure">
+            </div>
+            <div class="edit-field">
+                <label>Service 1 - Description</label>
+                <input type="text" id="edit-service1-desc" value="Boubous traditionnels et modernes, hommes et femmes">
+            </div>
+            <div class="edit-field">
+                <label>Service 1 - Prix</label>
+                <input type="text" id="edit-service1-price" value="À partir de 30 000 F">
+            </div>
+
+            <div class="edit-field">
+                <label>Service 2 - Nom</label>
+                <input type="text" id="edit-service2-name" value="Costumes & Tailleurs">
+            </div>
+            <div class="edit-field">
+                <label>Service 2 - Description</label>
+                <input type="text" id="edit-service2-desc" value="Costumes 3 pièces, tailleurs chics pour femmes">
+            </div>
+            <div class="edit-field">
+                <label>Service 2 - Prix</label>
+                <input type="text" id="edit-service2-price" value="À partir de 60 000 F">
+            </div>
+
+            <div class="edit-field">
+                <label>Service 3 - Nom</label>
+                <input type="text" id="edit-service3-name" value="Robes de Cérémonie">
+            </div>
+            <div class="edit-field">
+                <label>Service 3 - Description</label>
+                <input type="text" id="edit-service3-desc" value="Mariages, baptêmes, événements spéciaux">
+            </div>
+            <div class="edit-field">
+                <label>Service 3 - Prix</label>
+                <input type="text" id="edit-service3-price" value="À partir de 45 000 F">
+            </div>
+        </div>
+
+        <div class="edit-section">
+            <h3>📞 Contact</h3>
+            <div class="edit-field">
+                <label>Adresse</label>
+                <textarea id="edit-address">HLM Grand Yoff, Villa 156
+Rue GY-45, Dakar</textarea>
+            </div>
+            <div class="edit-field">
+                <label>Horaires</label>
+                <textarea id="edit-hours">Lun - Sam: 9h - 19h
+Dimanche: Sur rendez-vous</textarea>
+            </div>
+            <div class="edit-field">
+                <label>Téléphone</label>
+                <input type="text" id="edit-phone1" value="+221 77 666 55 44">
+            </div>
+            <div class="edit-field">
+                <label>Email commandes</label>
+                <input type="email" id="edit-email" value="contact@modeelegance.sn">
+            </div>
+            <div class="edit-field">
+                <label>WhatsApp (221776665544)</label>
+                <input type="text" id="edit-whatsapp" value="221776665544">
+            </div>
+        </div>
+
+        <button class="save-btn" onclick="applyChanges()">💾 Appliquer</button>
+        <button class="export-btn" onclick="exportHTML()">📥 Télécharger</button>
+    </div>
+
+    <button class="edit-toggle-btn" onclick="openPasswordPrompt()">✏️ Mode Édition</button>
+
+    <header>
+        <nav>
+            <div class="logo" id="logo">✂️ Mode Élégance</div>
+            <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#accueil">Accueil</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#galerie">Galerie</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section class="hero" id="accueil">
+        <h1 id="hero-title">Créations Uniques, Style Africain</h1>
+        <p id="hero-subtitle">Couture sur-mesure de qualité supérieure à Dakar</p>
+        <button class="btn btn-primary" onclick="openBookingModal()">Commander une Tenue</button>
+    </section>
+
+    <section class="services" id="services">
+        <div class="container">
+            <h2 class="section-title">Nos Services</h2>
+            <p class="section-subtitle">Chaque création est unique, confectionnée spécialement pour vous</p>
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-image" onclick="document.getElementById('img1').click()" id="imgContainer1">
+                        <span style="font-size: 6rem;">👘</span>
+                        <div class="upload-text">📸 Ajouter photo</div>
+                    </div>
+                    <input type="file" class="image-input" id="img1" accept="image/*" onchange="loadImage(event, 'imgContainer1')">
+                    <div class="service-content">
+                        <h3 id="service1-name">Boubous Sur-Mesure</h3>
+                        <p id="service1-desc">Boubous traditionnels et modernes, hommes et femmes</p>
+                        <div class="service-price" id="service1-price">À partir de 30 000 F</div>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-image" onclick="document.getElementById('img2').click()" id="imgContainer2">
+                        <span style="font-size: 6rem;">🤵</span>
+                        <div class="upload-text">📸 Ajouter photo</div>
+                    </div>
+                    <input type="file" class="image-input" id="img2" accept="image/*" onchange="loadImage(event, 'imgContainer2')">
+                    <div class="service-content">
+                        <h3 id="service2-name">Costumes & Tailleurs</h3>
+                        <p id="service2-desc">Costumes 3 pièces, tailleurs chics pour femmes</p>
+                        <div class="service-price" id="service2-price">À partir de 60 000 F</div>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-image" onclick="document.getElementById('img3').click()" id="imgContainer3">
+                        <span style="font-size: 6rem;">👗</span>
+                        <div class="upload-text">📸 Ajouter photo</div>
+                    </div>
+                    <input type="file" class="image-input" id="img3" accept="image/*" onchange="loadImage(event, 'imgContainer3')">
+                    <div class="service-content">
+                        <h3 id="service3-name">Robes de Cérémonie</h3>
+                        <p id="service3-desc">Mariages, baptêmes, événements spéciaux</p>
+                        <div class="service-price" id="service3-price">À partir de 45 000 F</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="gallery" id="galerie">
+        <div class="container">
+            <h2 class="section-title">Notre Galerie</h2>
+            <p class="section-subtitle">Découvrez nos dernières créations</p>
+            <div class="gallery-grid">
+                <div class="gallery-item" onclick="document.getElementById('gallery1').click()" id="galleryContainer1">
+                    <span style="font-size: 4rem;">📸</span><br>Création 1
+                    <div class="upload-text">Cliquez pour ajouter</div>
+                </div>
+                <input type="file" class="image-input" id="gallery1" accept="image/*" onchange="loadImage(event, 'galleryContainer1')">
+                
+                <div class="gallery-item" onclick="document.getElementById('gallery2').click()" id="galleryContainer2">
+                    <span style="font-size: 4rem;">📸</span><br>Création 2
+                    <div class="upload-text">Cliquez pour ajouter</div>
+                </div>
+                <input type="file" class="image-input" id="gallery2" accept="image/*" onchange="loadImage(event, 'galleryContainer2')">
+                
+                <div class="gallery-item" onclick="document.getElementById('gallery3').click()" id="galleryContainer3">
+                    <span style="font-size: 4rem;">📸</span><br>Création 3
+                    <div class="upload-text">Cliquez pour ajouter</div>
+                </div>
+                <input type="file" class="image-input" id="gallery3" accept="image/*" onchange="loadImage(event, 'galleryContainer3')">
+                
+                <div class="gallery-item" onclick="document.getElementById('gallery4').click()" id="galleryContainer4">
+                    <span style="font-size: 4rem;">📸</span><br>Création 4
+                    <div class="upload-text">Cliquez pour ajouter</div>
+                </div>
+                <input type="file" class="image-input" id="gallery4" accept="image/*" onchange="loadImage(event, 'galleryContainer4')">
+                
+                <div class="gallery-item" onclick="document.getElementById('gallery5').click()" id="galleryContainer5">
+                    <span style="font-size: 4rem;">📸</span><br>Création 5
+                    <div class="upload-text">Cliquez pour ajouter</div>
+                </div>
+                <input type="file" class="image-input" id="gallery5" accept="image/*" onchange="loadImage(event, 'galleryContainer5')">
+                
+                <div class="gallery-item" onclick="document.getElementById('gallery6').click()" id="galleryContainer6">
+                    <span style="font-size: 4rem;">📸</span><br>Création 6
+                    <div class="upload-text">Cliquez pour ajouter</div>
+                </div>
+                <input type="file" class="image-input" id="gallery6" accept="image/*" onchange="loadImage(event, 'galleryContainer6')">
+            </div>
+        </div>
+    </section>
+
+    <section class="contact" id="contact">
+        <div class="contact-content">
+            <h2 class="section-title" style="color: white;">Contactez-Nous</h2>
+            <div class="contact-info">
+                <div class="contact-item">
+                    <h3>📍 Notre Atelier</h3>
+                    <p id="contact-address">HLM Grand Yoff, Villa 156<br>Rue GY-45, Dakar</p>
+                </div>
+                <div class="contact-item">
+                    <h3>⏰ Horaires</h3>
+                    <p id="contact-hours">Lun - Sam: 9h - 19h<br>Dimanche: Sur rendez-vous</p>
+                </div>
+                <div class="contact-item">
+                    <h3>📞 Téléphone</h3>
+                    <p id="contact-phones">+221 77 666 55 44</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2025 <span id="footer-name">Mode Élégance</span> - Atelier de Couture Dakar</p>
+        <p style="margin-top: 0.5rem; opacity: 0.8;">Votre style, notre passion ✂️</p>
+    </footer>
+
+    <script>
+        const PASSWORD = '3a2JeanP';
+        let businessEmail = 'contact@modeelegance.sn';
+        let businessWhatsApp = '221776665544';
+
+        function loadImage(event, containerId) {
+            const container = document.getElementById(containerId);
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    container.innerHTML = `<img src="${e.target.result}" alt="Image"><div class="upload-text">📸 Changer</div>`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function openPasswordPrompt() {
+            document.getElementById('passwordOverlay').classList.add('active');
+            document.getElementById('passwordInput').focus();
+        }
+
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value;
+            if (input === PASSWORD) {
+                document.getElementById('passwordOverlay').classList.remove('active');
+                document.getElementById('editPanel').classList.add('active');
+                document.getElementById('passwordInput').value = '';
+                document.getElementById('errorMessage').style.display = 'none';
+            } else {
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        }
+
+        document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkPassword();
+        });
+
+        function closeEditMode() {
+            document.getElementById('editPanel').classList.remove('active');
+        }
+
+        function openBookingModal() {
+            document.getElementById('bookingModal').classList.add('active');
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('appointmentDate').min = today;
+        }
+
+        function closeBookingModal() {
+            document.getElementById('bookingModal').classList.remove('active');
+            document.getElementById('bookingForm').reset();
+        }
+
+        function sendBookingWhatsApp() {
+            if (!validateBookingForm()) return;
+
+            const name = document.getElementById('clientName').value;
+            const phone = document.getElementById('clientPhone').value;
+            const type = document.getElementById('serviceType').value;
+            const date = document.getElementById('appointmentDate').value;
+            const desc = document.getElementById('clientMessage').value;
+            const budget = document.getElementById('budget').value;
+
+            let message = `Commande de tenue:%0A%0A` +
+                `👤 Client: ${name}%0A` +
+                `📱 Tél: ${phone}%0A` +
+                `👔 Type: ${type}%0A` +
+                `📅 Livraison: ${date}%0A` +
+                `📝 Description: ${desc}%0A`;
+            
+            if (budget) {
+                message += `💰 Budget: ${budget}%0A`;
+            }
+
+            window.open(`https://wa.me/${businessWhatsApp}?text=${message}`, '_blank');
+            closeBookingModal();
+        }
+
+        function sendBookingEmail() {
+            if (!validateBookingForm()) return;
+
+            const name = document.getElementById('clientName').value;
+            const phone = document.getElementById('clientPhone').value;
+            const type = document.getElementById('serviceType').value;
+            const date = document.getElementById('appointmentDate').value;
+            const desc = document.getElementById('clientMessage').value;
+            const budget = document.getElementById('budget').value;
+
+            const subject = `Commande - ${name} - ${type}`;
+            let body = `Bonjour,%0A%0ANouvelle commande:%0A%0A` +
+                `Nom: ${name}%0A` +
+                `Téléphone: ${phone}%0A` +
+                `Type: ${type}%0A` +
+                `Livraison souhaitée: ${date}%0A` +
+                `Description: ${desc}%0A`;
+            
+            if (budget) {
+                body += `Budget: ${budget}%0A`;
+            }
+            
+            body += `%0AMerci de confirmer.`;
+
+            window.location.href = `mailto:${businessEmail}?subject=${subject}&body=${body}`;
+            closeBookingModal();
+        }
+
+        function validateBookingForm() {
+            const name = document.getElementById('clientName').value;
+            const phone = document.getElementById('clientPhone').value;
+            const type = document.getElementById('serviceType').value;
+            const date = document.getElementById('appointmentDate').value;
+            const desc = document.getElementById('clientMessage').value;
+
+            if (!name || !phone || !type || !date || !desc) {
+                alert('⚠️ Veuillez remplir tous les champs obligatoires (*)');
+                return false;
+            }
+            return true;
+        }
+
+        function applyChanges() {
+            const businessName = document.getElementById('edit-business-name').value;
+            document.getElementById('logo').innerHTML = `✂️ ${businessName}`;
+            document.getElementById('footer-name').textContent = businessName;
+            document.title = `${businessName} - Atelier de Couture Dakar`;
+
+            document.getElementById('hero-title').textContent = document.getElementById('edit-hero-title').value;
+            document.getElementById('hero-subtitle').textContent = document.getElementById('edit-hero-subtitle').value;
+
+            for (let i = 1; i <= 3; i++) {
+                document.getElementById(`service${i}-name`).textContent = document.getElementById(`edit-service${i}-name`).value;
+                document.getElementById(`service${i}-desc`).textContent = document.getElementById(`edit-service${i}-desc`).value;
+                document.getElementById(`service${i}-price`).textContent = document.getElementById(`edit-service${i}-price`).value;
+            }
+
+            document.getElementById('contact-address').innerHTML = document.getElementById('edit-address').value.replace(/\n/g, '<br>');
+            document.getElementById('contact-hours').innerHTML = document.getElementById('edit-hours').value.replace(/\n/g, '<br>');
+            document.getElementById('contact-phones').textContent = document.getElementById('edit-phone1').value;
+
+            businessEmail = document.getElementById('edit-email').value;
+            businessWhatsApp = document.getElementById('edit-whatsapp').value;
+
+            alert('✅ Modifications appliquées !');
+        }
+
+        function exportHTML() {
+            const html = document.documentElement.outerHTML;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'tailleur-v2-personnalise.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            alert('📥 Site téléchargé !');
+        }
+
+        function toggleMenu() {
+            document.getElementById('navLinks').classList.toggle('active');
+        }
+
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    document.getElementById('navLinks').classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
